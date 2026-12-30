@@ -77,7 +77,8 @@ echo "update apt und installiere pakete"
 if [ "$DO_APT" -eq 1 ]; then
     sudo apt update
     sudo apt install -y git vim python3 
-    sudo apt install -y python3-smbus python3-dev python3-venv python3-rpi.gpio i2c-tools acl
+    sudo apt install -y python3-smbus python3-dev python3-venv python3-lgpio i2c-tools acl
+    sudo apt remove -y python3-rpi.gpio
     sudo apt install -y php
     sudo apt install -y composer
 else
@@ -92,7 +93,7 @@ sudo -u pi composer require --working-dir=/home/pi/RolloPi/webseite monolog/mono
 if [ ! -x /home/pi/RolloPi/.venv/bin/python ]; then
     sudo -u pi /usr/bin/python3 -m venv --system-site-packages /home/pi/RolloPi/.venv
 fi
-sudo -u pi /home/pi/RolloPi/.venv/bin/python -m pip install python-dateutil suncalc
+sudo -u pi /home/pi/RolloPi/.venv/bin/python -m pip install python-dateutil suncalc rpi-lgpio
 
 # konfiguriere user www-data für den webserver zugriff auf I2C
 echo "bearbeite user www-data"
@@ -163,6 +164,9 @@ if ! sudo chmod --reference=/etc/fstab /etc/fstab.tmp ||
     sudo rm -f /etc/fstab.tmp
     exit 1
 fi
+
+# systemd muss die aktualisierte fstab vor dem Mounten neu einlesen.
+sudo systemctl daemon-reload
 
 # RAM-Disk einhängen, damit Initialdateien nicht im darunterliegenden
 # Verzeichnis statt im flüchtigen Dateisystem angelegt werden.

@@ -41,7 +41,10 @@ sudo raspi-config
 sudo apt-get update
 sudo apt install git vim 
 sudo apt install python3 
-sudo apt-get install python3-smbus python3-dev python3-rpi.gpio i2c-tools
+sudo apt-get install python3-smbus python3-dev python3-lgpio i2c-tools
+
+Für Raspberry Pi 5 verwendet das Setup `rpi-lgpio` als kompatiblen Ersatz für
+`RPi.GPIO`; die GPIO-Aufrufe im Python-Code bleiben dadurch unverändert.
 
 -test i2c:
 sudo i2cdetect -y 1
