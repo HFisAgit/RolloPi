@@ -24,6 +24,8 @@ Es liest die regeln.json ein und läuft dann in einer endlosschleife. Alle 2 Sek
 
 In `rolladenAddr.json` kann pro Rollladen mit `"auto_down": false` das automatische Runterfahren deaktiviert werden. Das gilt für Abendautomatik und Sonnenschutz; das morgendliche Hochfahren bleibt aktiv. Nicht gesetzte Werte erlauben das Runterfahren weiterhin. Nach einer Änderung muss der Dienst neu gestartet werden.
 
+Die Taster für die gemeinsame Steuerung sind aktiv-LOW an GPIO17 (hoch), GPIO18 (runter) und GPIO27 (stop) angeschlossen. Die Automatik konfiguriert diese Pins mit internem Pull-up; die Taster schalten den jeweiligen Pin gegen GND. Auf der Rolladen-Webseite steuert der Eintrag „Alle Rolläden“ alle Geräte der aktiven Hardware-Konfiguration gemeinsam.
+
 
 #Rasbian OS
 
@@ -39,7 +41,7 @@ sudo raspi-config
 sudo apt-get update
 sudo apt install git vim 
 sudo apt install python3 
-sudo apt-get install python3-smbus python3-dev i2c-tools
+sudo apt-get install python3-smbus python3-dev python3-rpi.gpio i2c-tools
 
 -test i2c:
 sudo i2cdetect -y 1

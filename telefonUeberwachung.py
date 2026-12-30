@@ -74,12 +74,12 @@ class AlarmMonitor:
         for category in ['sunset', 'dusk']:
             for device in self.config['devices'].get(category, []):
                 try:
-                    channel = device['channel']
+                    i2cchannel = device['i2cchannel']
                     address = int(device['address'], 16)
                     name = device.get('name', 'Unbekannt')
                     
-                    print(f"  -> {name} ({channel}, {device['address']})")
-                    Rolladoino.main('CMD_Summer', channel, address, param)
+                    print(f"  -> {name} (I2C-Kanal {i2cchannel}, {device['address']})")
+                    Rolladoino.main('CMD_Summer', i2cchannel, address, param)
                     time.sleep(0.1)  # Kurze Pause zwischen den Befehlen
                     
                 except Exception as e:

@@ -53,7 +53,7 @@ def main():
     print(f"Repo-Root: {REPO_ROOT}")
 
     # Nach den Parametern fragen
-    floor = input_choice("Stockwerk / floor", ["EGN", "EGS", "OGN", "OGS"], default="EGN")
+    i2cchannel = input_int("I2C-Multiplexer-Kanal", minimum=0, maximum=7, default=0)
     address = input("I2C-Adresse (z.B. 0x20 oder 32): ").strip()
     if not address:
         print("Adresse ist erforderlich.")
@@ -82,7 +82,7 @@ def main():
         print(f"Fehler: Rolladoino.py wurde nicht gefunden unter {script_path}")
         sys.exit(1)
 
-    python_cmd = [sys.executable, "-m", "drivers.Rolladoino", floor, address, command, *extra_args]
+    python_cmd = [sys.executable, "-m", "drivers.Rolladoino", str(i2cchannel), address, command, *extra_args]
 
     env = os.environ.copy()
     env["PYTHONPATH"] = str(REPO_ROOT) + os.pathsep + env.get("PYTHONPATH", "")

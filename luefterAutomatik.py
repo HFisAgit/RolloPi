@@ -55,7 +55,7 @@ def datetime2local(dto:datetime, s_tz: str='Europe/Berlin'):
 # Funktion zum Steuern der Lüfter
 def control_fans(stufe):
     for device in config['devices']:
-        Rolladoino.main('CMD_Luefter', device['channel'], device['address'], stufe)
+        Rolladoino.main('CMD_Luefter', device['i2cchannel'], device['address'], stufe)
         time.sleep(1)
 
 logger.info('Starte LuefterAutomatik')

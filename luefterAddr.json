@@ -1,8 +1,8 @@
 {
     "devices": [
-        {"name": "Kueche", "channel": "EGN", "address": "0x21"},
-        {"name": "Wc", "channel": "EGS", "address": "0x22"},
-        {"name": "Wc_bug", "channel": "OGN", "address": "0x20"},
-        {"name": "Bad", "channel": "OGS", "address": "0x1f"}
+        {"name": "Kueche", "i2cchannel": 0, "address": "0x21"},
+        {"name": "Wc", "i2cchannel": 1, "address": "0x22"},
+        {"name": "Wc_bug", "i2cchannel": 2, "address": "0x20"},
+        {"name": "Bad", "i2cchannel": 3, "address": "0x1f"}
     ]
 }

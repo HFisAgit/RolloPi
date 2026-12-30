@@ -77,7 +77,7 @@ echo "update apt und installiere pakete"
 if [ "$DO_APT" -eq 1 ]; then
     sudo apt update
     sudo apt install -y git vim python3 
-    sudo apt install -y python3-smbus python3-dev python3-venv i2c-tools acl
+    sudo apt install -y python3-smbus python3-dev python3-venv python3-rpi.gpio i2c-tools acl
     sudo apt install -y php
     sudo apt install -y composer
 else

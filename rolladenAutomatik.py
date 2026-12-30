@@ -6,6 +6,9 @@ import time
 import subprocess
 import os
 import math
+import atexit
+import queue
+import RPi.GPIO as GPIO
 import drivers.ads1115 as ads1115
 import drivers.Rolladoino as Rolladoino
 import logging
@@ -98,19 +101,62 @@ def control_shutter(daytime, pos):
         if pos == "runter" and not device.get('auto_down', True):
             logger.info(f"Automatisches Runterfahren für {device['name']} deaktiviert")
             continue
-        try:
-            if pos == "hoch":
-                Rolladoino.main('CMD_Rolladen_Hoch', device['channel'], device['address'])
-            elif pos == "runter":
-                Rolladoino.main('CMD_Rolladen_Runter', device['channel'], device['address'])
-        except OSError:
-            logger.exception(
-                "I2C-Fehler beim Fahren von %s (Etage %s, Adresse %s); fahre mit dem nächsten Rollladen fort",
-                device.get('name', 'unbekannt'),
-                device['channel'],
-                device['address'],
-            )
+        execute_shutter_command(device, pos)
         time.sleep(1)
+
+
+def execute_shutter_command(device, pos):
+    commands = {
+        "hoch": "CMD_Rolladen_Hoch",
+        "runter": "CMD_Rolladen_Runter",
+        "stop": "CMD_Rolladen_Stop",
+    }
+    command = commands.get(pos)
+    if command is None:
+        raise ValueError(f"Unbekannte Rolladenrichtung: {pos}")
+
+    try:
+        Rolladoino.main(command, device['i2cchannel'], device['address'])
+    except OSError:
+        logger.exception(
+            "I2C-Fehler beim Fahren von %s (I2C-Kanal %s, Adresse %s); fahre mit dem nächsten Rollladen fort",
+            device.get('name', 'unbekannt'),
+            device['i2cchannel'],
+            device['address'],
+        )
+
+
+def control_all_shutters(pos):
+    devices = {}
+    for category in ('dusk', 'sunset'):
+        for device in config['devices'][category]:
+            devices[(device['i2cchannel'], device['address'])] = device
+
+    for device in devices.values():
+        execute_shutter_command(device, pos)
+        time.sleep(1)
+
+
+gpio_commands = {17: "hoch", 18: "runter", 27: "stop"}
+gpio_command_queue = queue.Queue()
+
+
+def queue_gpio_command(channel):
+    gpio_command_queue.put(gpio_commands[channel])
+
+
+def initialize_gpio_inputs():
+    GPIO.setmode(GPIO.BCM)
+    for pin in gpio_commands:
+        GPIO.setup(pin, GPIO.IN, pull_up_down=GPIO.PUD_UP)
+        GPIO.add_event_detect(
+            pin,
+            GPIO.FALLING,
+            callback=queue_gpio_command,
+            bouncetime=300,
+        )
+    atexit.register(GPIO.cleanup, list(gpio_commands))
+    logger.info("GPIO-Taster aktiv (17=hoch, 18=runter, 27=stop; aktiv-LOW)")
 
 
 logger.info('Starte RolladenAutomatik')
@@ -146,12 +192,21 @@ regeln_mtime_ns = os.stat(path_regeln).st_mtime_ns
 with open(config_path, 'r') as f:
     config = json.load(f)
 
+initialize_gpio_inputs()
 
 delta_time = timedelta(seconds=10)
         
 #starte schleife
 #while heuteSchonZeitenAktualisiert == False:
 while True:
+    while True:
+        try:
+            gpio_command = gpio_command_queue.get_nowait()
+        except queue.Empty:
+            break
+        logger.info("GPIO-Befehl: alle Rolläden %s", gpio_command)
+        control_all_shutters(gpio_command)
+
     # hole aktuelle Zeit
     startzeitutc = datetime.now(timezone.utc)
     startzeit = datetime.now() # local time

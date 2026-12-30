@@ -404,57 +404,83 @@ function apply_missing_ramdisk_defaults(&$rules, &$suntimes, &$tempvals, &$light
 
             # Seite zum Rolläden fahren - unsichtbar nur für aktion
             if ($_GET['page'] == 'fahreshutter') {
-                $deviceId = null;
-                $floor = null;
+                $deviceName = $_GET['device'] ?? '';
                 $richtung = null;
+                $devicesToControl = [];
 
-                if ($_GET['richtung'] == 'runter') {
+                if (($_GET['richtung'] ?? '') == 'runter') {
                     $richtung = 'CMD_Rolladen_Runter';
-                } else if ($_GET['richtung'] == 'hoch') {
+                } else if (($_GET['richtung'] ?? '') == 'hoch') {
                     $richtung = 'CMD_Rolladen_Hoch';
-                } else if ($_GET['richtung'] == 'stop') {
+                } else if (($_GET['richtung'] ?? '') == 'stop') {
                     $richtung = 'CMD_Rolladen_Stop';
                 }
 
-                // Find device in loaded rollaeden config
-                if (isset($_GET['device']) && isset($rollaeden)) {
-                    $deviceName = $_GET['device'];
+                if ($deviceName === 'all') {
+                    foreach ($rollaeden as $row) {
+                        if (!empty($row['i2c']) && isset($row['i2cchannel'])) {
+                            $devicesToControl[] = [
+                                'name' => $row['name'] ?? 'unbekannt',
+                                'address' => $row['i2c'],
+                                'i2cchannel' => $row['i2cchannel'],
+                            ];
+                        }
+                    }
+                } else {
+                    $deviceId = null;
+                    $i2cchannel = null;
+
+                    // Find device in loaded rollaeden config
                     foreach ($rollaeden as $row) {
                         if ($row['name'] == $deviceName) {
                             $deviceId = $row['i2c'] ?? null;
-                            $floor = $row['floor'] ?? null;
+                            $i2cchannel = $row['i2cchannel'] ?? null;
                             break;
                         }
                     }
-                }
 
-                // Fallback to old hard-coded mapping for backward compatibility if i2c not found in config
-                if (!$deviceId) {
-                    if ($_GET['device'] == 'Küche') {
-                        $deviceId = '0x0D';
-                        $floor = 'EGN';
-                    } else if ($_GET['device'] == 'WC') {
-                        $deviceId = '0x0F';
-                        $floor = 'EGN';
-                    } else if ($_GET['device'] == 'Terrasse') {
-                        $deviceId = '0x0b';
-                        $floor = 'EGN';
-                    } elseif ($_GET['device'] == 'Wohnzimmer') {
-                        $deviceId = '0x0C';
-                        $floor = 'EGN';
+                    // Fallback to old hard-coded mapping for backward compatibility if i2c not found in config
+                    if (!$deviceId) {
+                        if ($deviceName == 'Küche') {
+                            $deviceId = '0x0D';
+                            $i2cchannel = 0;
+                        } else if ($deviceName == 'WC') {
+                            $deviceId = '0x0F';
+                            $i2cchannel = 0;
+                        } else if ($deviceName == 'Terrasse') {
+                            $deviceId = '0x0b';
+                            $i2cchannel = 0;
+                        } elseif ($deviceName == 'Wohnzimmer') {
+                            $deviceId = '0x0C';
+                            $i2cchannel = 0;
+                        }
+                    }
+
+                    if ($deviceId && $i2cchannel !== null) {
+                        $devicesToControl[] = [
+                            'name' => $deviceName,
+                            'address' => $deviceId,
+                            'i2cchannel' => $i2cchannel,
+                        ];
                     }
                 }
 
-                // Build the command including floor and i2c address
-                // Use escapeshellarg to avoid shell injection
-                if ($deviceId && $floor && $richtung) {
-                    $command_with_parameter = $path_to_rolladiono . " " . escapeshellarg($floor) . " " . escapeshellarg($deviceId) . " " . escapeshellarg($richtung);
+                if (!$devicesToControl || !$richtung) {
+                    $log->error('Fehlende Parameter für Rolladenbefehl', [
+                        'device' => $deviceName,
+                        'richtung' => $richtung,
+                    ]);
+                }
+
+                $commandsToControl = $richtung ? $devicesToControl : [];
+                foreach ($commandsToControl as $device) {
+                    $command_with_parameter = $path_to_rolladiono . " " . escapeshellarg((string)$device['i2cchannel']) . " " . escapeshellarg($device['address']) . " " . escapeshellarg($richtung);
                     $output = [];
                     $started_at = microtime(true);
                     $log->info('Starte Rolladenbefehl', [
-                        'device' => $_GET['device'] ?? null,
-                        'floor' => $floor,
-                        'address' => $deviceId,
+                        'device' => $device['name'],
+                        'i2cchannel' => $device['i2cchannel'],
+                        'address' => $device['address'],
                         'direction' => $richtung,
                         'command' => $command_with_parameter,
                         'working_directory' => '/home/pi/RolloPi',
@@ -464,9 +490,9 @@ function apply_missing_ramdisk_defaults(&$rules, &$suntimes, &$tempvals, &$light
                     # capture stderr as well so we see errors from the script
                     exec($command_with_parameter . ' 2>&1', $output, $retval);
                     $execution_details = [
-                        'device' => $_GET['device'] ?? null,
-                        'floor' => $floor,
-                        'address' => $deviceId,
+                        'device' => $device['name'],
+                        'i2cchannel' => $device['i2cchannel'],
+                        'address' => $device['address'],
                         'direction' => $richtung,
                         'command' => $command_with_parameter,
                         'output' => $output,
@@ -480,12 +506,6 @@ function apply_missing_ramdisk_defaults(&$rules, &$suntimes, &$tempvals, &$light
                     } else {
                         $log->error('Rolladenbefehl fehlgeschlagen', $execution_details);
                     }
-                } else {
-                    $log->error('Fehlende Parameter für Rolladenbefehl', [
-                        'device' => $deviceId,
-                        'floor' => $floor,
-                        'richtung' => $richtung
-                    ]);
                 }
 
                 # zurück zur Rolladenseite...
@@ -495,6 +515,15 @@ function apply_missing_ramdisk_defaults(&$rules, &$suntimes, &$tempvals, &$light
             # Inhalt von Rolläden
             else if ($_GET['page'] == 'rollaeden') {
                 echo '<p>Eine Liste mit Rolläden</p>';
+
+                echo "
+                    <div class='card'>
+                        <b>Alle Rolläden</b><br>
+                        <a class='ersterbtn' href='?page=fahreshutter&richtung=hoch&device=all'>Hoch</a>
+                        <a class='ersterbtn' href='?page=fahreshutter&richtung=stop&device=all'>Stop</a>
+                        <a class='ersterbtn' href='?page=fahreshutter&richtung=runter&device=all'>Runter</a>
+                    </div>
+                ";
 
                 foreach ($rollaeden as $index => $row) {
                     $name = $row['name'];

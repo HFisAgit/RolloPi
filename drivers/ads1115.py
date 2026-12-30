@@ -49,17 +49,17 @@ def resetChip():
     return
 
 
-def setFloor():
+def selectI2cChannel():
     I2C_address = 0x70
-    subbus=7
+    i2cchannel = 7
 
-    TCA9548A.I2C_setup(I2C_address,subbus)
+    TCA9548A.I2C_setup(I2C_address, i2cchannel)
     time.sleep(0.1)
 
     return
 
 def readSingle(input):
-    setFloor()
+    selectI2cChannel()
     
     inbm = '100'
     if(input == 0):
@@ -92,7 +92,7 @@ def readSingle(input):
 #test program
 if __name__ == '__main__':
     # When run as script perform a single read on channel 1 for diagnostics
-    setFloor()
+    selectI2cChannel()
     value = readSingle(1)
     print("Value: " + str(value))
       

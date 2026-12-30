@@ -63,11 +63,11 @@ class KlingelMonitor:
         print(f"Sende CMD_Summer, param={param}")
         for device in self.config.get('devices', {}):
             try:
-                channel = device['channel']
+                i2cchannel = device['i2cchannel']
                 address = int(device['address'], 16)
                 name = device.get('name', 'Unbekannt')
-                print(f"  -> {name} ({channel}, {device['address']})")
-                Rolladoino.main('CMD_Summer', channel, address, param)
+                print(f"  -> {name} (I2C-Kanal {i2cchannel}, {device['address']})")
+                Rolladoino.main('CMD_Summer', i2cchannel, address, param)
                 time.sleep(0.05)
             except Exception as e:
                 print(f"  Fehler bei {device.get('name', 'Unbekannt')}: {e}")

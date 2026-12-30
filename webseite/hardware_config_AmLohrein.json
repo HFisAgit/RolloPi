@@ -5,25 +5,25 @@
         {
             "name": "Wohnzimmer",
             "pos": "0",
-            "floor": "EGN",
+            "i2cchannel": 0,
             "i2c": "0x20"
         },
         {
             "name": "Küche",
             "pos": "1",
-            "floor": "EGN",
+            "i2cchannel": 0,
             "i2c": "0x21"
         },
         {
             "name": "Schlafzimmer 1",
             "pos": "0",
-            "floor": "OGN",
+            "i2cchannel": 2,
             "i2c": "0x22"
         },
         {
             "name": "Schlafzimmer 2",
             "pos": "1",
-            "floor": "OGN",
+            "i2cchannel": 2,
             "i2c": "0x23"
         }
     ]
