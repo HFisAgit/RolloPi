@@ -49,6 +49,18 @@ Für Raspberry Pi 5 verwendet das Setup `rpi-lgpio` als kompatiblen Ersatz für
 -test i2c:
 sudo i2cdetect -y 1
 
+Alle I2C-Adressen am Hauptbus und hinter einem TCA9548A lassen sich mit
+`python3 scripts/i2c_scan.py` anzeigen. Das Programm sucht den Multiplexer im
+üblichen Adressbereich `0x70`–`0x77`, scannt danach den Hauptbus und alle acht
+Kanäle und schaltet den Multiplexer zum Schluss wieder ab. Geräte werden nur
+mit Kanal und Adresse ausgegeben; eine Typ-Erkennung findet nicht statt. Ein
+antwortendes Gerät im Adressbereich ist zunächst nur ein Multiplexer-Kandidat,
+da sich der Bausteintyp nicht allein aus der I2C-Adresse ableiten lässt.
+
+Der Scan fragt jede mögliche Adresse mit einem SMBus-Read-Byte ab. Wie bei
+anderen I2C-Scannern können solche Abfragen bei einzelnen Geräten einen
+Lesezugriff auslösen.
+
 -python
 wir brauchen python3 und python-is-python3
 sudo apt-get install python3-pip

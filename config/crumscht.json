@@ -1,0 +1,17 @@
+{
+    "devices": {
+        "sunset": [
+            {"name": "Kueche", "i2cchannel": 0, "address": "0x0d", "auto_down": true},
+            {"name": "WC", "i2cchannel": 0, "address": "0x0e", "auto_down": true},
+            {"name": "WC_bug", "i2cchannel": 0, "address": "0x0f", "auto_down": true},
+            {"name": "Bad", "i2cchannel": 2, "address": "0x01", "auto_down": true},
+            {"name": "Schlafzimmer", "i2cchannel": 2, "address": "0x02", "auto_down": true}
+        ],
+        "dusk": [
+            {"name": "Wohnzimmer", "i2cchannel": 1, "address": "0x0c", "auto_down": true},
+            {"name": "Terassentür", "i2cchannel": 1, "address": "0x0b", "auto_down": false},
+            {"name": "Yogazimmer", "i2cchannel": 3, "address": "0x03", "auto_down": true},
+            {"name": "Puzzlezimmer", "i2cchannel": 3, "address": "0x04", "auto_down": true}
+        ]
+    }
+}
